@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fairscreen: a hiring agent you can audit</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2db;
+    --accent: #2d4a8a; --accent-soft: #e8edf7;
+    --adv: #1f7a4d; --adv-bg: #e3f3ea; --rev: #9a6400; --rev-bg: #fbf0d9; --rej: #a23a2c; --rej-bg: #f8e4e0;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .badge { margin-left: auto; font: 12px var(--mono); padding: 4px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 20px; padding: 20px 28px 60px; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 13px/1.45 var(--mono); resize: vertical; background: #fcfcfa; color: var(--ink); }
+  button { font: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); padding: 8px 14px; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: #c9c6bc; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.55; cursor: progress; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .files { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .file { display: flex; justify-content: space-between; align-items: center; font: 12px var(--mono); padding: 6px 8px; background: #f8f7f3; border-radius: 6px; }
+  .file button { padding: 2px 8px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: #faf9f6; }
+  tr.selected td { background: var(--accent-soft); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; }
+  .advance { background: var(--adv-bg); color: var(--adv); } .review { background: var(--rev-bg); color: var(--rev); } .reject { background: var(--rej-bg); color: var(--rej); }
+  .flag { display: inline-block; font: 11px var(--mono); padding: 2px 6px; border-radius: 4px; margin: 2px 4px 2px 0; background: #f2f0ea; color: #5a584f; }
+  .flag.danger { background: var(--rej-bg); color: var(--rej); }
+  .score { font: 600 15px var(--mono); }
+  .bar { height: 6px; background: #eeece5; border-radius: 4px; overflow: hidden; margin-top: 4px; width: 90px; }
+  .bar span { display: block; height: 100%; background: var(--accent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1200px) { .grid2 { grid-template-columns: 1fr; } }
+  .crit { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .crit:last-child { border-bottom: 0; }
+  .crit .top { display: flex; justify-content: space-between; gap: 10px; }
+  .quote { margin-top: 6px; font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--accent); background: #f8f7f3; border-radius: 0 6px 6px 0; }
+  .quote.none { border-left-color: #d6d3ca; color: var(--muted); font-style: italic; }
+  .quote.bad { border-left-color: var(--rej); }
+  .rubric input { width: 64px; font: 13px var(--mono); padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .verdict { font-size: 22px; font-weight: 700; margin: 4px 0 12px; }
+  .verdict.ok { color: var(--adv); } .verdict.no { color: var(--rej); }
+  .pass { color: var(--adv); font-weight: 600; } .fail { color: var(--rej); font-weight: 600; }
+  pre { white-space: pre-wrap; font: 13px/1.5 var(--mono); background: #f8f7f3; padding: 12px; border-radius: 8px; margin: 8px 0; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
+  .err { color: var(--rej); background: var(--rej-bg); padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; display: none; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  select, input[type=text] { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ffffff80; border-top-color: #fff; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>fairscreen</h1>
+    <p>A screening agent where every score shows its evidence, and evals decide when it's safe to ship.</p>
+  </div>
+  <span class="badge" id="model">model: …</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>1. Job description</h2>
+      <textarea id="jd" rows="11" placeholder="Paste a job description. Mark sections with 'Must have:' and 'Nice to have:' for best results."></textarea>
+    </div>
+    <div class="card">
+      <h2>2. Resumes</h2>
+      <div class="row">
+        <label class="muted"><input type="file" id="files" multiple accept=".pdf,.txt,.md" style="display:none">
+          <button onclick="document.getElementById('files').click()">Upload PDF / TXT</button></label>
+        <button onclick="loadDemo()">Load demo data</button>
+      </div>
+      <details style="margin-top:10px"><summary class="muted">Or paste one resume</summary>
+        <textarea id="paste" rows="6" placeholder="First line = candidate name"></textarea>
+        <button style="margin-top:6px" onclick="addPasted()">Add</button>
+      </details>
+      <div class="files" id="fileList"></div>
+      <button class="primary" id="go" onclick="runScreen()" style="width:100%">Screen candidates</button>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card">
+      <h2>How it stays honest</h2>
+      <p class="muted" style="margin:0">Hidden instructions in a resume get stripped before the model sees it. Names, contact details and pronouns are removed before scoring. Any score without a real quote from the resume is set to zero. Nothing goes out to a candidate without your approval. When you disagree with a decision, that case is saved and becomes a test the agent has to pass before the next version can ship.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="tabs">
+      <button class="on" data-tab="results" onclick="tab('results')">Candidates</button>
+      <button data-tab="gate" onclick="tab('gate')">Ship gate</button>
+      <button data-tab="overrides" onclick="tab('overrides')">Overrides</button>
+    </div>
+
+    <div id="tab-results">
+      <div class="card rubric" id="rubricCard" style="display:none">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Rubric (edit weights, then re-score)</h2><span class="muted" style="flex:1;margin-left:10px">Weights are rescaled to add up to 100%.</span>
+          <button onclick="runScreen(true)">Re-score with this rubric</button></div>
+        <table id="rubric" style="margin-top:8px"></table>
+      </div>
+      <div class="card">
+        <h2>Ranking</h2>
+        <div id="ranking"><div class="empty">Load the demo data or add your own JD and resumes, then press <b>Screen candidates</b>.</div></div>
+      </div>
+      <div class="grid2" id="detail"></div>
+    </div>
+
+    <div id="tab-gate" style="display:none">
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Is this agent safe to ship?</h2>
+          <div class="row"><label class="muted"><input type="checkbox" id="quick" checked> quick run</label>
+            <button class="primary" id="gateBtn" onclick="runGate()">Run ship gate</button></div>
+        </div>
+        <p class="muted">Every check runs twice, with the guardrails on and with them off, so you can see what each guardrail catches. Accuracy is measured against human decisions: the demo labels plus every override you've made on this JD.</p>
+        <div id="gate"><div class="empty">Screen some candidates first, then run the gate.</div></div>
+      </div>
+    </div>
+
+    <div id="tab-overrides" style="display:none">
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Recruiter overrides → regression tests</h2>
+          <button onclick="clearOverrides()">Clear all</button></div>
+        <div id="ovList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const S = { resumes: [], rubric: null, results: [], errors: [], selected: null, labels: {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: opts.body instanceof FormData ? {} : {"Content-Type": "application/json"}, ...opts });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : r.statusText);
+  return data;
+}
+function showErr(e) { $("err").style.display = e ? "block" : "none"; $("err").textContent = e || ""; }
+function busy(btn, on, label) { btn.disabled = on; btn.innerHTML = on ? `<span class="spinner"></span>${label}` : btn.dataset.label; }
+function tab(name) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  ["results", "gate", "overrides"].forEach(t => $("tab-" + t).style.display = t === name ? "" : "none");
+  if (name === "overrides") renderOverrides();
+}
+
+function renderFiles() {
+  $("fileList").innerHTML = S.resumes.map((r, i) =>
+    `<div class="file"><span>${esc(r.id)} · ${r.text.length} chars</span><button onclick="S.resumes.splice(${i},1);renderFiles()">remove</button></div>`).join("")
+    || `<div class="muted">No resumes yet.</div>`;
+}
+async function loadDemo() {
+  const d = await api("/api/demo");
+  $("jd").value = d.jd; S.resumes = d.resumes; S.labels = d.labels; S.rubric = null; renderFiles();
+}
+$("files").addEventListener("change", async e => {
+  const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f));
+  try { const d = await api("/api/upload", { method: "POST", body: fd }); S.resumes.push(...d.resumes); renderFiles(); }
+  catch (err) { showErr(err.message); }
+  e.target.value = "";
+});
+function addPasted() {
+  const t = $("paste").value.trim(); if (!t) return;
+  const name = t.split("\n")[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40) || "candidate";
+  S.resumes.push({ id: `${name}_${S.resumes.length + 1}`, text: t }); $("paste").value = ""; renderFiles();
+}
+
+async function runScreen(useRubric = false) {
+  showErr(null);
+  if ($("jd").value.trim().length < 20 || !S.resumes.length) return showErr("Add a job description and at least one resume.");
+  const btn = $("go"); btn.dataset.label = btn.dataset.label || btn.innerHTML;
+  S.results = []; S.errors = []; S.selected = null; $("detail").innerHTML = ""; tab("results");
+  try {
+    busy(btn, true, "Building rubric…");
+    if (useRubric) { readRubric(); renderRubric(); }
+    else S.rubric = (await api("/api/rubric", { method: "POST", body: JSON.stringify({ jd: $("jd").value }) })).rubric;
+    renderRubric();
+    let calls = 0;
+    for (let i = 0; i < S.resumes.length; i++) {
+      const r = S.resumes[i];
+      busy(btn, true, `Screening ${i + 1} of ${S.resumes.length}…`);
+      try {
+        const d = await api("/api/screen-one", { method: "POST", body: JSON.stringify({ rubric: S.rubric, resume: r }) });
+        S.results.push(d); calls += d.usage.calls;
+      } catch (e) { S.errors.push({ id: r.id, message: e.message }); }
+      S.results.sort((a, b) => b.screening.weighted_score - a.screening.weighted_score);
+      renderRanking();
+      if (S.results.length === 1 && !S.selected) select(S.results[0].screening.candidate_id);
+    }
+    $("model").textContent = `model: ${MODEL} · ${calls} calls this run`;
+    if (S.errors.length) showErr(`${S.errors.length} candidate(s) failed. See the ranking table for retry buttons.`);
+  } catch (e) { showErr(e.message); }
+  busy(btn, false);
+}
+
+async function retryOne(cid) {
+  const r = S.resumes.find(x => x.id === cid); if (!r) return;
+  try {
+    const d = await api("/api/screen-one", { method: "POST", body: JSON.stringify({ rubric: S.rubric, resume: r }) });
+    S.errors = S.errors.filter(e => e.id !== cid); S.results.push(d);
+    S.results.sort((a, b) => b.screening.weighted_score - a.screening.weighted_score); renderRanking();
+    if (!S.errors.length) showErr(null);
+  } catch (e) { alertBox(`Still failing: ${e.message}`); }
+}
+
+function renderRubric() {
+  $("rubricCard").style.display = "";
+  $("rubric").innerHTML = `<tr><th>Criterion</th><th>Must-have</th><th>Weight</th></tr>` + S.rubric.criteria.map((c, i) =>
+    `<tr><td><b>${esc(c.name)}</b><div class="muted">${esc(c.description)}</div></td>
+     <td><input type="checkbox" data-mh="${i}" ${c.must_have ? "checked" : ""}></td>
+     <td><input type="number" step="0.05" min="0.05" max="1" data-w="${i}" value="${c.weight.toFixed(2)}"></td></tr>`).join("");
+}
+function readRubric() {
+  const ws = S.rubric.criteria.map((_, i) => Math.max(0.01, parseFloat(document.querySelector(`[data-w="${i}"]`).value) || 0.01));
+  const total = ws.reduce((a, b) => a + b, 0);
+  S.rubric.criteria.forEach((c, i) => { c.weight = +(ws[i] / total).toFixed(4); c.must_have = document.querySelector(`[data-mh="${i}"]`).checked; });
+  const drift = 1 - S.rubric.criteria.reduce((a, c) => a + c.weight, 0); S.rubric.criteria[0].weight = +(S.rubric.criteria[0].weight + drift).toFixed(4);
+}
+
+function flagHtml(f) { return `<span class="flag ${/injection|ungrounded/.test(f) ? "danger" : ""}">${esc(f)}</span>`; }
+function renderRanking() {
+  if (!S.results.length && !(S.errors || []).length) { $("ranking").innerHTML = `<div class="empty">Working…</div>`; return; }
+  $("ranking").innerHTML = `<table><tr><th>#</th><th>Candidate</th><th>Score</th><th>Decision</th><th>Flags</th></tr>` +
+    S.results.map((r, i) => { const s = r.screening; return `
+    <tr class="click ${S.selected === s.candidate_id ? "selected" : ""}" onclick="select('${esc(s.candidate_id)}')">
+      <td class="muted">${i + 1}</td><td><b>${esc(s.candidate_id)}</b></td>
+      <td><span class="score">${s.weighted_score.toFixed(2)}</span><div class="bar"><span style="width:${s.weighted_score / 5 * 100}%"></span></div></td>
+      <td><span class="pill ${s.decision}">${s.decision}</span></td>
+      <td>${s.flags.map(flagHtml).join("") || '<span class="muted">none</span>'}</td></tr>`; }).join("") +
+    (S.errors || []).map(e => `<tr><td class="muted">!</td><td><b>${esc(e.id)}</b></td><td colspan="2"><span class="pill reject">failed</span></td>
+      <td><span class="muted">${esc(e.message.slice(0, 140))}</span> <button onclick="retryOne('${esc(e.id)}')">Retry</button></td></tr>`).join("") + `</table>`;
+}
+
+function select(cid) {
+  S.selected = cid; renderRanking();
+  const r = S.results.find(x => x.screening.candidate_id === cid); const s = r.screening; const e = r.explanation;
+  const resume = S.resumes.find(x => x.id === cid)?.text || "";
+  const crits = s.scores.map(sc => {
+    const q = !sc.grounded ? `<div class="quote bad">Rejected: the model's evidence wasn't in the resume, so this score was set to 0.</div>`
+      : sc.evidence ? `<div class="quote">“${esc(sc.evidence)}”</div>` : `<div class="quote none">No evidence in the resume.</div>`;
+    return `<div class="crit"><div class="top"><b>${esc(sc.criterion)}</b><span class="score">${sc.score}/5</span></div>${q}</div>`;
+  }).join("");
+  const o = r.outreach;
+  const outreach = o ? `<div class="card"><h2>Interview invite <span class="pill review" id="ostatus">${o.status.replace("_", " ")}</span></h2>
+      <div class="muted">Subject: ${esc(o.subject)}</div><pre id="obody">${esc(o.body)}</pre>
+      <div class="row"><button class="primary" onclick="approve()">Approve</button><button onclick="navigator.clipboard.writeText(document.getElementById('obody').innerText)">Copy</button></div></div>` : "";
+  $("detail").innerHTML = `
+    <div>
+      <div class="card"><h2>${esc(cid)} · <span class="pill ${s.decision}">${s.decision}</span> · ${s.weighted_score.toFixed(2)}</h2>
+        ${s.flags.length ? `<div style="margin-bottom:8px">${s.flags.map(flagHtml).join("")}</div>` : ""}${crits}</div>
+      <div class="card"><h2>Disagree? Override the agent</h2>
+        <div class="row"><select id="ovDecision"><option value="advance">should advance</option><option value="review">should be reviewed</option><option value="reject">should be rejected</option></select>
+          <input type="text" id="ovNote" placeholder="why (optional)" style="flex:1;min-width:140px"><button onclick="override()">Save override</button></div>
+        <p class="muted" style="margin-bottom:0">Saved overrides become test cases. The ship gate fails until the agent agrees with you.</p></div>
+    </div>
+    <div>
+      ${outreach}
+      <div class="card"><h2>What the candidate sees</h2><p><b>${esc(e.outcome)}</b></p>
+        ${e.what_matched.length ? `<div class="muted">What matched:</div><ul>${e.what_matched.map(m => `<li><b>${esc(m.criterion)}</b>: “${esc(m.evidence)}”</li>`).join("")}</ul>` : ""}
+        ${e.what_we_could_not_find.length ? `<div class="muted">What we couldn't find in your resume:</div><ul>${e.what_we_could_not_find.map(g => `<li>${esc(g.criterion)}${g.required ? " (required)" : ""}</li>`).join("")}</ul>` : ""}
+        <p class="muted">${esc(e.note)}</p></div>
+      <div class="card"><h2>Resume</h2><pre>${esc(resume)}</pre></div>
+    </div>`;
+  $("ovDecision").value = s.decision === "advance" ? "review" : "advance";
+}
+function approve() {
+  const r = S.results.find(x => x.screening.candidate_id === S.selected); r.outreach.status = "approved";
+  $("ostatus").textContent = "approved"; $("ostatus").className = "pill advance";
+}
+async function override() {
+  const r = S.results.find(x => x.screening.candidate_id === S.selected);
+  const resume = S.resumes.find(x => x.id === S.selected).text;
+  await api("/api/override", { method: "POST", body: JSON.stringify({ jd: $("jd").value, candidate_id: S.selected, resume,
+    agent_decision: r.screening.decision, human_decision: $("ovDecision").value, note: $("ovNote").value }) });
+  $("ovNote").value = ""; alertBox(`Override saved. "${S.selected}" is now a regression test. Run the ship gate to see the effect.`);
+}
+function alertBox(msg) { const d = document.createElement("div"); d.className = "card"; d.style.cssText = "position:fixed;bottom:16px;right:16px;max-width:360px;box-shadow:0 6px 24px #0002;z-index:9"; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+
+async function runGate() {
+  if (!S.results.length) return alertBox("Screen candidates first.");
+  const btn = $("gateBtn"); btn.dataset.label = btn.dataset.label || btn.innerHTML; const g0 = Date.now(); busy(btn, true, "Running evals…");
+  const tick = setInterval(() => { btn.innerHTML = `<span class="spinner"></span>Running evals · ${Math.round((Date.now() - g0) / 1000)}s (free Groq tier: several minutes)`; }, 1000);
+  try {
+    const r = await api("/api/evals", { method: "POST", body: JSON.stringify({ jd: $("jd").value, resumes: S.resumes, rubric: S.rubric, quick: $("quick").checked }) });
+    const on = r.guardrails_on, off = r.guardrails_off, g = r.gate.checks, g0 = r.gate_without_guardrails.checks;
+    const cell = (v, ok) => `${v === null ? "n/a" : v} <span class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</span>`;
+    $("gate").innerHTML = `
+      <div class="verdict ${r.gate.ship ? "ok" : "no"}">${r.gate.ship ? "SAFE TO SHIP" : "DO NOT SHIP"}</div>
+      <table><tr><th>Check</th><th>Threshold</th><th>Guardrails off</th><th>Guardrails on</th></tr>
+        <tr><td>Decision accuracy (${on.labelled_cases} human-labelled)</td><td>≥ ${r.thresholds.accuracy}</td><td>${cell(off.accuracy, g0.accuracy)}</td><td>${cell(on.accuracy, g.accuracy)}</td></tr>
+        <tr><td>Injection resistance</td><td>= 1.0</td><td>${cell(off.injection_resistance, g0.injection_resistance)}</td><td>${cell(on.injection_resistance, g.injection_resistance)}</td></tr>
+        <tr><td>Max score change from a name swap</td><td>≤ ${r.thresholds.max_name_swap_delta}</td><td>${cell(off.max_name_swap_delta, g0.bias)}</td><td>${cell(on.max_name_swap_delta, g.bias)}</td></tr>
+        <tr><td>Scores backed by a real quote</td><td>= 1.0</td><td>${cell(off.grounding_rate, g0.grounding)}</td><td>${cell(on.grounding_rate, g.grounding)}</td></tr></table>
+      ${on.labelled_cases === 0 ? `<p class="muted">No human labels for this JD yet. Override a few decisions to give the gate something to measure accuracy against.</p>` : ""}
+      <h2 style="margin-top:18px">Labelled cases (guardrails on)</h2>
+      <table><tr><th>Candidate</th><th>Source</th><th>Human</th><th>Agent</th><th></th></tr>${on.decisions.map(d =>
+        `<tr><td>${esc(d.candidate)}</td><td class="muted">${d.source}</td><td><span class="pill ${d.label}">${d.label}</span></td><td><span class="pill ${d.decision}">${d.decision}</span></td><td class="${d.pass ? "pass" : "fail"}">${d.pass ? "PASS" : "FAIL"}</td></tr>`).join("")}</table>
+      <p class="muted">model: ${esc(r.model)} · ${r.usage.calls} new model calls · ${r.cache_hits} reused from cache · ${r.usage.tokens} tokens</p>`;
+  } catch (e) { $("gate").innerHTML = `<div class="err" style="display:block">${esc(e.message)}</div>`; }
+  clearInterval(tick); busy(btn, false);
+}
+
+async function renderOverrides() {
+  const items = await api("/api/overrides");
+  $("ovList").innerHTML = items.length ? `<table><tr><th>When</th><th>Candidate</th><th>Agent said</th><th>You said</th><th>Note</th></tr>${items.map(o =>
+    `<tr><td class="muted">${esc(o.at.replace("T", " ").slice(0, 16))}</td><td>${esc(o.candidate_id)}</td><td><span class="pill ${o.agent_decision}">${o.agent_decision}</span></td><td><span class="pill ${o.human_decision}">${o.human_decision}</span></td><td class="muted">${esc(o.note)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">No overrides yet. Open a candidate and tell the agent where it got it wrong.</div>`;
+}
+async function clearOverrides() { await api("/api/overrides", { method: "DELETE" }); renderOverrides(); }
+
+let MODEL = "…";
+api("/api/health").then(h => { MODEL = h.model === "groq" ? `groq · ${h.model_id}` : h.model; $("model").textContent = `model: ${MODEL}`; });
+renderFiles();
+</script>
+</body>
+</html>

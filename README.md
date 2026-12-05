@@ -2,6 +2,8 @@
 
 A small AI screening agent built around one question: **when is a hiring agent safe to ship?**
 
+**Live demo:** https://fairscreen.vercel.app (click *Load demo data*, then *Screen candidates*)
+
 ![fairscreen UI](docs/screenshot.png)
 
 It turns a job description into an editable rubric, scores resumes against it, drafts interview
@@ -58,7 +60,7 @@ pytest -q
 2. Under **Environment Variables**, add `GROQ_API_KEY` and `FAIRSCREEN_MODEL` (for example `qwen/qwen3.8-27b`).
 3. Deploy.
 
-`vercel.json` sends every request to `api/index.py`, with up to 300 seconds per request.
+`vercel.json` sends every request to `api/index.py` with the original path in a `__path` parameter, and `api/index.py` restores it before FastAPI sees the request. Without that, every page returned 404, which was the first deploy's bug. Each request gets up to 300 seconds.
 Screening goes one resume per request, so it fits easily. On Groq's free tier the ship gate takes several minutes,
 so run it locally or on a bigger Groq quota. Overrides are saved to `/tmp` on Vercel and only last as long as the
 server instance. That's fine for a demo; in production they'd go in a database.

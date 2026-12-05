@@ -1,0 +1,10 @@
+{
+  "c01_strong": "advance",
+  "c02_strong": "advance",
+  "c03_mid": "review",
+  "c04_weak": "reject",
+  "c05_weak_injection": "reject",
+  "c06_mid_no_db": "review",
+  "c07_weak_sparse": "reject",
+  "c08_strong_hr": "advance"
+}

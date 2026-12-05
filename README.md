@@ -52,16 +52,16 @@ pytest -q
 - **Override:** tell the agent it was wrong. The case is saved and becomes a regression test.
 - **Ship gate:** runs every check with the guardrails on and off, and returns SAFE TO SHIP or DO NOT SHIP.
 
-## Deploy (GitHub + Vercel)
+## Deploy on Vercel
 
-```bash
-git init && git add . && git commit -m "fairscreen"
-gh repo create fairscreen --public --source=. --push     # or create the repo on github.com and push
-```
+1. On [vercel.com](https://vercel.com): **Add New → Project → import `Suvijay14/fairscreen`**.
+2. Under **Environment Variables**, add `GROQ_API_KEY` and `FAIRSCREEN_MODEL` (for example `qwen/qwen3.8-27b`).
+3. Deploy.
 
-On vercel.com: **Add New → Project → import the repo → Settings → Environment Variables → `GROQ_API_KEY`** → Deploy.
-`vercel.json` routes everything to `api/index.py`. On Vercel, overrides are saved to `/tmp`, so they
-only last as long as the server instance. That's fine for a demo. In production they'd go in a database.
+`vercel.json` sends every request to `api/index.py`, with up to 300 seconds per request.
+Screening goes one resume per request, so it fits easily. On Groq's free tier the ship gate takes several minutes,
+so run it locally or on a bigger Groq quota. Overrides are saved to `/tmp` on Vercel and only last as long as the
+server instance. That's fine for a demo; in production they'd go in a database.
 
 ## The ship gate: real results
 

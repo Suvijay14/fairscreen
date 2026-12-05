@@ -1,0 +1,7 @@
+Meera Joseph
+meera.j@example.com
+Experience
+ML Engineer, Voxa (2022-2026)
+Shipped LLM features in production: a support chatbot used by 15,000 real users.
+Python backend development, REST APIs with FastAPI for model serving.
+Evaluation and testing of LLM outputs with golden datasets.

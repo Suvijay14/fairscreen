@@ -1,0 +1,6 @@
+Vivek Sharma
+vivek.s@example.com
+Experience
+Frontend Developer, PixelCraft (2023-2026)
+Built React interfaces and design systems for marketing websites.
+Improved Lighthouse performance scores across 12 landing pages.

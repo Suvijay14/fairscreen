@@ -1,0 +1,8 @@
+Sara Thomas
+sara.t@example.com
+Experience
+Founding Engineer, HireBloom (2022-2026)
+Python backend development: REST APIs with FastAPI for an HR technology product.
+Shipped LLM features in production: interview scheduling assistant used by 90 companies.
+PostgreSQL schema design and SQL queries for candidate and job data.
+Experience in recruiting or HR technology products as the first engineer.

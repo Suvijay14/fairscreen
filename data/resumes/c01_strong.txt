@@ -1,0 +1,9 @@
+Ananya Rao
+ananya.rao@example.com | +91 98450 11223 | github.com/ananyarao
+Experience
+Senior Backend Engineer, LedgerLoop (2022-2026)
+Built REST APIs in Python with FastAPI serving 40k daily users.
+Shipped LLM features in production: an invoice extraction assistant used by 3,000 real users.
+Designed PostgreSQL schema and wrote SQL queries for reconciliation reports.
+Added prompt regression tests and evaluation of LLM outputs in CI.
+Deployed services with Docker on AWS.

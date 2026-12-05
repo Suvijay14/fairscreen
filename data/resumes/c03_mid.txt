@@ -1,0 +1,7 @@
+Sneha Kulkarni
+sneha.k@example.com
+Experience
+Software Engineer, ShopNest (2023-2026)
+Python backend development, built REST APIs with Flask and Django.
+PostgreSQL schema design and SQL queries for order management.
+Built an internal LLM prototype in a notebook, not released to users.

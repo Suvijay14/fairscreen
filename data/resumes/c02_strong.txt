@@ -1,0 +1,8 @@
+Karan Malhotra
+karan.m@example.com
+Experience
+Backend Engineer, TalentGrid (2021-2026)
+Python backend development with Django REST APIs for a recruiting platform.
+Shipped LLM features in production for resume parsing used by 200 recruiters.
+PostgreSQL schema design for candidate pipelines, complex SQL queries.
+Cloud deployment with Docker on GCP.
